@@ -1,0 +1,58 @@
+
+name: YouTube Shorts Factory
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 15 * * *'
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Generate Arabic Shorts scripts
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          python - <<'PY'
+          import os, urllib.request, json
+
+          key = os.environ["GEMINI_API_KEY"]
+          prompt = """Write 3 original Arabic scripts for YouTube Shorts.
+          Each script should be 30-45 seconds, about strange facts.
+          Use engaging Arabic, a strong opening hook, and a surprising ending.
+          Return only the scripts, numbered 1 to 3."""
+
+          url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent"
+
+          data = json.dumps({
+              "contents": [{"parts": [{"text": prompt}]}]
+          }).encode()
+
+          req = urllib.request.Request(
+              url,
+              data=data,
+              headers={
+                  "Content-Type": "application/json",
+                  "x-goog-api-key": key
+              }
+          )
+
+          with urllib.request.urlopen(req) as response:
+              result = json.loads(response.read())
+
+          text = result["candidates"][0]["content"]["parts"][0]["text"]
+
+          os.makedirs("output", exist_ok=True)
+          with open("output/scripts.txt", "w", encoding="utf-8") as f:
+              f.write(text)
+
+          print("Scripts generated successfully.")
+          PY
+
+      - name: Save generated scripts
+        uses: actions/upload-artifact@v4
+        with:
+          name: shorts-scripts
+          path: output/scripts.txt
