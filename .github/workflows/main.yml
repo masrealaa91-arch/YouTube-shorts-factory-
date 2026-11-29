@@ -1,4 +1,3 @@
-
 name: YouTube Shorts Factory
 
 on:
@@ -18,13 +17,17 @@ jobs:
           python - <<'PY'
           import os, urllib.request, json
 
-          key = os.environ["GEMINI_API_KEY"]
+          key = os.environ.get("GEMINI_API_KEY")
+
+          if not key:
+              raise Exception("GEMINI_API_KEY is missing!")
+
           prompt = """Write 3 original Arabic scripts for YouTube Shorts.
           Each script should be 30-45 seconds, about strange facts.
           Use engaging Arabic, a strong opening hook, and a surprising ending.
           Return only the scripts, numbered 1 to 3."""
 
-          url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent"
+          url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent"
 
           data = json.dumps({
               "contents": [{"parts": [{"text": prompt}]}]
@@ -45,6 +48,7 @@ jobs:
           text = result["candidates"][0]["content"]["parts"][0]["text"]
 
           os.makedirs("output", exist_ok=True)
+
           with open("output/scripts.txt", "w", encoding="utf-8") as f:
               f.write(text)
 
